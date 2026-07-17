@@ -21,6 +21,7 @@ from typing import Any
 
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from .config.loader import default_global_config_path, load_config
 from .config.schema import RutherfordConfig
@@ -60,6 +61,19 @@ mcp: FastMCP = FastMCP(
 )
 
 _APP: AppContext | None = None
+
+_LOCAL_READ_ONLY = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+_AGENT_READ_ONLY = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=False,
+    openWorldHint=True,
+)
 
 
 def get_app() -> AppContext:
@@ -429,7 +443,7 @@ async def debate(
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def capabilities() -> str:
     """List the ACP agents Rutherford can drive (static roster; no spawn).
 
@@ -442,7 +456,7 @@ async def capabilities() -> str:
     return await _guarded(capabilities_tool(get_app()))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def list_roles() -> str:
     """List the available role personas (id, name, description) for the `role` param.
 
@@ -453,7 +467,7 @@ async def list_roles() -> str:
     return await _guarded(list_roles_tool(get_app()))
 
 
-@mcp.tool
+@mcp.tool(annotations=_AGENT_READ_ONLY)
 async def review(
     targets: list[Any] | None = None,
     panel: str | None = None,
@@ -490,7 +504,7 @@ async def review(
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=_AGENT_READ_ONLY)
 async def plan(
     cli: str,
     goal: str,
@@ -574,7 +588,7 @@ async def discover(refresh: bool = False, probe: bool = True, write: bool = Fals
     return await _guarded(discover_tool(get_app(), refresh=refresh, probe=probe, write=write, scope=scope))
 
 
-@mcp.tool
+@mcp.tool(annotations=_AGENT_READ_ONLY)
 async def doctor(agent: str | None = None, timeout_s: float = 60.0, connect_only: bool = False) -> str:
     """Probe each agent (or one named `agent`) with a real read-only ACP round trip and report conformance.
 
@@ -598,7 +612,7 @@ async def doctor(agent: str | None = None, timeout_s: float = 60.0, connect_only
     return await _guarded(doctor_tool(get_app(), agent=agent, timeout_s=timeout_s, connect_only=connect_only))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def list_jobs() -> str:
     """List the background jobs Rutherford is tracking (id, tool, status, summary, timestamps), newest first.
 
@@ -608,7 +622,7 @@ async def list_jobs() -> str:
     return await _guarded(list_jobs_tool(get_app()))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def analyze(report: str = "historical_agreement") -> str:
     """Analyze the kept run corpus (read-only). `report="historical_agreement"` is the default and only report.
 
@@ -621,7 +635,7 @@ async def analyze(report: str = "historical_agreement") -> str:
     return await _guarded(analyze_tool(get_app(), report=report))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def activity() -> str:
     """Show the background jobs IN FLIGHT right now (running + pending), each with a live elapsed time.
 
@@ -633,7 +647,7 @@ async def activity() -> str:
     return await _guarded(activity_tool(get_app()))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def job_status(job_id: str) -> str:
     """Report one background job's status and timings (no heavy result); `JOB_NOT_FOUND` if the id is unknown.
 
@@ -643,7 +657,7 @@ async def job_status(job_id: str) -> str:
     return await _guarded(job_status_tool(get_app(), job_id=job_id))
 
 
-@mcp.tool
+@mcp.tool(annotations=_LOCAL_READ_ONLY)
 async def job_result(job_id: str) -> str:
     """Return a finished background job's result envelope -- identical to the sync tool's envelope.
 

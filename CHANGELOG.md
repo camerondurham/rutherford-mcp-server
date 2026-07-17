@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format is b
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Read-only MCP tools now publish accurate MCP annotations.** Local inspection tools are marked read-only,
+  non-destructive, idempotent, and closed-world; model-backed `review`, `plan`, and `doctor` calls are marked
+  read-only and open-world. Conditional or mutating tools remain unannotated so hosts continue to require
+  approval where behavior depends on call arguments.
+
 ## [3.0.7] - 2026-07-13
 
 ### Changed

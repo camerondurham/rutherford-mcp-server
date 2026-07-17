@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
 from rutherford import server
@@ -129,6 +130,30 @@ async def test_server_tool_wrappers(monkeypatch: Any) -> None:
     assert "42" in out
     caps = await server.capabilities()
     assert "fake" in caps
+
+
+async def test_server_tool_annotations_match_side_effects() -> None:
+    async with Client(server.mcp) as client:
+        tools = {tool.name: tool for tool in await client.list_tools()}
+
+    for name in ("capabilities", "list_roles", "list_jobs", "analyze", "activity", "job_status", "job_result"):
+        annotations = tools[name].annotations
+        assert annotations is not None
+        assert annotations.readOnlyHint is True
+        assert annotations.destructiveHint is False
+        assert annotations.idempotentHint is True
+        assert annotations.openWorldHint is False
+
+    for name in ("review", "plan", "doctor"):
+        annotations = tools[name].annotations
+        assert annotations is not None
+        assert annotations.readOnlyHint is True
+        assert annotations.destructiveHint is False
+        assert annotations.idempotentHint is False
+        assert annotations.openWorldHint is True
+
+    for name in ("delegate", "continue_job", "consensus", "debate", "reload_panels", "setup", "discover", "cancel_job"):
+        assert tools[name].annotations is None
 
 
 def test_get_app_and_main(monkeypatch: Any) -> None:
